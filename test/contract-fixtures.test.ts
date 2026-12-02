@@ -5,6 +5,8 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { CallToolResult } from "@modelcontextprotocol/sdk/types.js";
 import { KZ_WRITE_TOOLS } from "../src/tools/write-kz.js";
+import { parse1CStatement } from "../src/bank/parse-1c.js";
+import { setup as bankSetup, statementText } from "./support/bank.js";
 import {
   BANK_ACC,
   BIN,
@@ -1249,7 +1251,20 @@ const servicesArgs = {
   lines: [{ nomenclatureRef: SERVICE, content: "Вознаграждение по займу", price: 125000 }],
 };
 
+const BANK_SHA = parse1CStatement(Buffer.from(statementText())).sha256;
+const BANK_ARGS = { file: "nov.txt", sha256: BANK_SHA, rows: [1, 2] };
+
 const writeCases: WriteCase[] = [
+  { kind: "write", tool: "write.bank.create_from_statement", args: BANK_ARGS, build: () => bankSetup() },
+  {
+    kind: "write",
+    tool: "write.bank.save_rule",
+    args: {
+      match: { direction: "in", bin: BIN },
+      set: { settlementAccount: "1210", advanceAccount: "3510" },
+    },
+    build: () => bankSetup(),
+  },
   {
     kind: "write",
     tool: "write.catalog.create_bank",
@@ -1536,6 +1551,14 @@ const writeCases: WriteCase[] = [
 ];
 
 const readCases: ReadCase[] = [
+  { kind: "read", tool: "read.bank.parse_statement", args: { file: "nov.txt" }, build: () => bankSetup() },
+  {
+    kind: "read",
+    tool: "read.bank.match_statement",
+    args: { file: "nov.txt", sha256: BANK_SHA },
+    build: () => bankSetup(),
+  },
+  { kind: "read", tool: "read.bank.list_rules", args: {}, build: () => bankSetup() },
   {
     kind: "read",
     tool: "read.nomenclature.list_nomenclature",
@@ -1833,6 +1856,8 @@ describe("контрактные фикстуры: запись", () => {
         ...writeCases.map((c) => c.tool),
         "write.operation.status",
         "write.document.update_document_lines",
+        "write.bank.post_batch",
+        "write.bank.delete_rule",
       ].sort(),
     ).toEqual([...KZ_WRITE_TOOLS].sort());
   });
@@ -1845,6 +1870,36 @@ describe("контрактные фикстуры: запись", () => {
       30000,
     );
   }
+  it("write.bank.post_batch — проведение созданных по выписке", async () => {
+    const f = bankSetup();
+    const pre = sc(await f.call("write.bank.create_from_statement", BANK_ARGS));
+    sc(
+      await f.call("write.bank.create_from_statement", {
+        ...BANK_ARGS,
+        confirm: true,
+        operationId: pre["operationId"],
+      }),
+    );
+    const dryRun = await f.call("write.bank.post_batch", BANK_ARGS);
+    const confirm = await f.call("write.bank.post_batch", { ...BANK_ARGS, confirm: true });
+    expect(confirm.isError, failed(confirm)).toBeFalsy();
+    checkOrRecord("write.bank.post_batch", { args: BANK_ARGS, dryRun: sc(dryRun), confirm: sc(confirm) });
+  });
+  it("write.bank.delete_rule — удаление сохранённого правила", async () => {
+    const f = bankSetup();
+    const saved = sc(
+      await f.call("write.bank.save_rule", {
+        match: { direction: "in", bin: BIN },
+        set: { settlementAccount: "1210" },
+        confirm: true,
+      }),
+    );
+    const args = { id: "<из save_rule>" };
+    const dryRun = await f.call("write.bank.delete_rule", { id: saved["rule"].id });
+    const confirm = await f.call("write.bank.delete_rule", { id: saved["rule"].id, confirm: true });
+    expect(confirm.isError, failed(confirm)).toBeFalsy();
+    checkOrRecord("write.bank.delete_rule", { args, dryRun: sc(dryRun), confirm: sc(confirm) });
+  });
   it("write.operation.status — сверка после сбоя", async () => {
     const f = fake1C({ store: baseStore() });
     const pre = sc(await f.call("write.catalog.create_nomenclature", { name: "Сверка", isService: true }));

@@ -66,7 +66,7 @@ exec npx -y "github:malikyantizhanov/1c-odata-mcp-kz#$SHA"
       "base_url": "https://1cfresh.kz/a/ea20/000000/odata/standard.odata/",
       "username": "odata",
       "password_env": "ODATA_PW_BUH",
-      "writable": true
+      "writable": false
     },
     {
       "name": "ip",
@@ -74,14 +74,14 @@ exec npx -y "github:malikyantizhanov/1c-odata-mcp-kz#$SHA"
       "base_url": "https://1cfresh.kz/a/ea20/111111/odata/standard.odata/",
       "username": "odata",
       "password": "…",
-      "writable": true
+      "writable": false
     }
   ]
 }
 ```
 
-Запись в базу разрешает **один** флаг — `"writable": true` у этой базы (по умолчанию `false`). Глобальный `READ_ONLY`
-по умолчанию `false` и не мешает; `READ_ONLY=true` — необязательный режим «только чтение», включается только вручную.
+Запись в базу разрешают **два** флага: `READ_ONLY=false` в Env сервера и `"writable": true` у этой базы (оба по
+умолчанию выключены: `READ_ONLY=true`, `writable: false`).
 Любую запись всё равно должен сначала подтвердить бухгалтер (dry-run → «да» → `confirm=true`).
 В JSON-файле комментарии и неизвестные поля не допускаются (формат строгий), поэтому пояснение — здесь;
 в [`databases.example.yaml`](../databases.example.yaml) оно есть комментарием.
@@ -96,7 +96,7 @@ exec npx -y "github:malikyantizhanov/1c-odata-mcp-kz#$SHA"
 | `base_url` | да | адрес OData `…/odata/standard.odata/` |
 | `username` | да | пользователь 1С с правом OData |
 | `password` или `password_env` | одно из двух | пароль прямо в файле **или** имя переменной окружения, где он лежит |
-| `writable` | нет | разрешить запись в эту базу (по умолчанию `false`; запись включается только этим флагом; общий `READ_ONLY=true` — необязательный явный запрет записи) |
+| `writable` | нет | разрешить запись в эту базу (по умолчанию `false`; нужен вместе с `READ_ONLY=false` в Env сервера) |
 | `default` (верхний уровень) | нет | база по умолчанию |
 
 Безопасность:
@@ -128,7 +128,7 @@ exec npx -y "github:malikyantizhanov/1c-odata-mcp-kz#$SHA"
 | Args | `-y` `github:malikyantizhanov/1c-odata-mcp-kz` (Windows: `/c` `npx` `-y` `github:malikyantizhanov/1c-odata-mcp-kz`) |
 | Env | `ODATA_CONFIG=~/.1c-odata/databases.json` — необязательно (это и так путь по умолчанию) |
 
-Необязательные переменные Env: `ODATA_DEFAULT_DB` (база по умолчанию), `READ_ONLY` (по умолчанию `false`; `true` — вручную запретить запись во всех базах, даже с `writable: true`), `ODATA_PRINT_DIR` (куда класть PDF), `ODATA_PW_<…>` — пароли для
+Необязательные переменные Env: `ODATA_DEFAULT_DB` (база по умолчанию), `READ_ONLY` (по умолчанию `true` — запись запрещена во всех базах; `false` — разрешить запись в базы с `writable: true`), `ODATA_PRINT_DIR` (куда класть PDF), `ODATA_PW_<…>` — пароли для
 `password_env` (**секрет**; задавать у каждого пользователя, не в общей записи команды).
 
 Каждый бухгалтер один раз создаёт `~/.1c-odata/databases.json` со своими базами (`chmod 600`) и перезапускает Cursor;
@@ -161,7 +161,7 @@ v0.7.13 — перезапустите подключение 1С». Обёрт�
 
 | `reason` | Что выключено | Как включить |
 |---|---|---|
-| `read_only_env` | `READ_ONLY=true` в Env подключения | убрать или `READ_ONLY=false`, перезапустить подключение |
+| `read_only_env` | `READ_ONLY` не задан или `true` в Env подключения | задать `READ_ONLY=false`, перезапустить подключение |
 | `writable_false_file` | `"writable": false` (или поле не задано) у базы в `~/.1c-odata/databases.json` | `"writable": true` у этой базы, перезапустить подключение |
 | `writable_false_env` | `ODATA_DB_<ИМЯ>_WRITABLE` не `true` | `ODATA_DB_<ИМЯ>_WRITABLE=true`, перезапустить |
 | `writable_false_header` / `shared_no_write_tools` | общий коннектор команды: запись не включена у подключения или нет инструментов в `ODATA_HTTP_WRITE_TOOLS` | администратор общего коннектора |

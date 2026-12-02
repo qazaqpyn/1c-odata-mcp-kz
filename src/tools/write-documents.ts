@@ -30,7 +30,7 @@ import { docDate } from "../odata/kz-time.js";
  * а проверяет имена полей по $metadata базы и не даёт править проведённый документ.
  */
 
-type Scalar = string | number | boolean | null;
+export type Scalar = string | number | boolean | null;
 const scalar = z.union([z.string(), z.number(), z.boolean(), z.null()]);
 /** Значение поля: как в 1С (скаляр) или ссылка в понятном виде {guid?, name?, code?, type?} — как в читаемом виде. */
 const loose = z.union([

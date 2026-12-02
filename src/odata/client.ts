@@ -209,7 +209,7 @@ export class ODataClient {
   async prepareCreate(
     entitySet: string,
     payload: Record<string, unknown>,
-    { withRefKey = true }: { withRefKey?: boolean } = {},
+    { withRefKey = true, refKey }: { withRefKey?: boolean; refKey?: string | undefined } = {},
   ): Promise<void> {
     // Предпросмотр при выключенной записи ничего не пишет на диск (READ_ONLY=true или база без writable).
     if (this.behavior.readOnly || !this.conn.writable) return;
@@ -222,7 +222,8 @@ export class ODataClient {
       entitySet,
       payload,
       requestHash,
-      withRefKey ? uuidV1() : undefined,
+      // refKey — ссылка, выведенная из источника (строки выписки): повтор с ней 1С отвергнет по уникальности.
+      refKey ?? (withRefKey ? uuidV1() : undefined),
     );
   }
 

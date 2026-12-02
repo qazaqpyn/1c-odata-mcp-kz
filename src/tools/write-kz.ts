@@ -69,6 +69,12 @@ export const KZ_WRITE_TOOLS = [
   "write.document.copy_document",
   "write.entity.create_folder",
   "write.entity.move_to_folder",
+  // Разноска банковской выписки (src/tools/bank-statement.ts): только документы банка РК, счета — из образца с
+  // тем же договором или явно; правила — локальный файл.
+  "write.bank.create_from_statement",
+  "write.bank.post_batch",
+  "write.bank.save_rule",
+  "write.bank.delete_rule",
 ] as const;
 
 /**

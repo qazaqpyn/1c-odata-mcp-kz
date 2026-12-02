@@ -1,0 +1,81 @@
+{
+  "tool": "read.bank.match_statement",
+  "args": {
+    "file": "nov.txt",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27"
+  },
+  "result": {
+    "database": "default",
+    "file": "nov.txt",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "summary": {
+      "ready": 1,
+      "update_existing": 1
+    },
+    "rows": [
+      {
+        "row": 1,
+        "date": "2026-11-02",
+        "direction": "in",
+        "amount": 150000,
+        "name": "ТОО TRADESPACE",
+        "bin": "240440007327",
+        "iik": "KZ00BUYER0000000001",
+        "knp": "710",
+        "docNumber": "77",
+        "purpose": "Оплата по счету 7",
+        "status": "ready",
+        "reasons": [],
+        "document": "ПлатежноеПоручениеВходящее",
+        "operation": "ОплатаПокупателя",
+        "operationBy": "история (3 док.)",
+        "counterparty": {
+          "ref": "00000000-0000-4000-8000-000000000002",
+          "name": "ТОО \"TRADESPACE\"",
+          "by": "БИН/ИИН"
+        },
+        "contract": {
+          "ref": "00000000-0000-4000-8000-000000000003",
+          "name": "Договор б/н",
+          "by": "единственный подходящий"
+        },
+        "accounts": {
+          "sampleRef": "00000000-0000-4000-8000-000000000751",
+          "sampleSet": "Document_ПлатежноеПоручениеВходящее",
+          "by": "образец № 00000000001 от 2026-10-23"
+        }
+      },
+      {
+        "row": 2,
+        "date": "2026-11-03",
+        "direction": "out",
+        "amount": 50000,
+        "name": "ТОО Поставщик",
+        "bin": "111111111111",
+        "iik": "KZ00SUPPLIER00000001",
+        "knp": "710",
+        "docNumber": "45",
+        "purpose": "Оплата за товар",
+        "status": "update_existing",
+        "reasons": [
+          "В 1С есть неоплаченный документ № 00000000045 от 2026-11-03: отметим его оплаченным по выписке, новый не создаём."
+        ],
+        "counterparty": {
+          "ref": "00000000-0000-4000-8000-000000000700",
+          "name": "ТОО Поставщик",
+          "by": "БИН/ИИН"
+        },
+        "existing": {
+          "document": "ПлатежноеПоручениеИсходящее",
+          "ref": "00000000-0000-4000-8000-000000000730",
+          "number": "00000000045",
+          "date": "2026-11-03",
+          "posted": false,
+          "paid": false,
+          "how": "номер, сумма и дата"
+        }
+      }
+    ],
+    "warnings": []
+  }
+}

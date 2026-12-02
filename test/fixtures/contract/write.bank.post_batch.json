@@ -1,0 +1,89 @@
+{
+  "tool": "write.bank.post_batch",
+  "args": {
+    "file": "nov.txt",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "rows": [
+      1,
+      2
+    ]
+  },
+  "dryRun": {
+    "dryRun": true,
+    "database": "default",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "items": [
+      {
+        "row": 1,
+        "amount": 150000,
+        "direction": "in",
+        "document": "ПлатежноеПоручениеВходящее",
+        "ref": "b93c9bcd-c33c-8a62-83a9-ac0d94ec4374",
+        "number": "00000000001",
+        "result": "will_post"
+      },
+      {
+        "row": 2,
+        "amount": 50000,
+        "direction": "out",
+        "document": "ПлатежноеПоручениеИсходящее",
+        "ref": "00000000-0000-4000-8000-000000000730",
+        "number": "00000000045",
+        "result": "will_post"
+      }
+    ],
+    "totals": {
+      "statement": {
+        "in": 150000,
+        "out": 50000
+      },
+      "posted": {
+        "in": 0,
+        "out": 0
+      },
+      "reconciled": false
+    },
+    "notes": [
+      "Предпросмотр. Проведение — confirm=true после согласия пользователя.",
+      "Остаток по счёту 1030 сверьте с выпиской: read.accounting.get_account_turnover account=1030 byAnalytics=true."
+    ]
+  },
+  "confirm": {
+    "database": "default",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "items": [
+      {
+        "row": 1,
+        "amount": 150000,
+        "direction": "in",
+        "document": "ПлатежноеПоручениеВходящее",
+        "ref": "b93c9bcd-c33c-8a62-83a9-ac0d94ec4374",
+        "number": "00000000001",
+        "result": "posted"
+      },
+      {
+        "row": 2,
+        "amount": 50000,
+        "direction": "out",
+        "document": "ПлатежноеПоручениеИсходящее",
+        "ref": "00000000-0000-4000-8000-000000000730",
+        "number": "00000000045",
+        "result": "posted"
+      }
+    ],
+    "totals": {
+      "statement": {
+        "in": 150000,
+        "out": 50000
+      },
+      "posted": {
+        "in": 150000,
+        "out": 50000
+      },
+      "reconciled": true
+    },
+    "notes": [
+      "Остаток по счёту 1030 сверьте с выпиской: read.accounting.get_account_turnover account=1030 byAnalytics=true."
+    ]
+  }
+}

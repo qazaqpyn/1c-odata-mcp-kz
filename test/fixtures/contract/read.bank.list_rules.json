@@ -1,0 +1,9 @@
+{
+  "tool": "read.bank.list_rules",
+  "args": {},
+  "result": {
+    "database": "default",
+    "count": 0,
+    "rules": []
+  }
+}

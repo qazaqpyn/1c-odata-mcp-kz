@@ -1,0 +1,103 @@
+{
+  "tool": "write.bank.create_from_statement",
+  "args": {
+    "file": "nov.txt",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "rows": [
+      1,
+      2
+    ]
+  },
+  "dryRun": {
+    "dryRun": true,
+    "database": "default",
+    "operationId": "41641ddc-0938-4218-8331-b3c5cd76d994",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "summary": {
+      "create": 1,
+      "update": 1,
+      "skipped": 0,
+      "failed": 0
+    },
+    "created": [
+      {
+        "row": 1,
+        "amount": 150000,
+        "direction": "in",
+        "name": "ТОО TRADESPACE",
+        "document": "ПлатежноеПоручениеВходящее",
+        "operation": "ОплатаПокупателя",
+        "counterparty": "ТОО \"TRADESPACE\"",
+        "contract": "Договор б/н",
+        "ref": "b93c9bcd-c33c-8a62-83a9-ac0d94ec4374",
+        "notes": [
+          "Счета из образец № 00000000001 от 2026-10-23: РасшифровкаПлатежа.СчетУчетаРасчетовСКонтрагентом_Key, РасшифровкаПлатежа.СчетУчетаРасчетовПоАвансам_Key, РасшифровкаПлатежа.СтатьяДвиженияДенежныхСредств_Key."
+        ]
+      }
+    ],
+    "updated": [
+      {
+        "row": 2,
+        "amount": 50000,
+        "direction": "out",
+        "name": "ТОО Поставщик",
+        "document": "ПлатежноеПоручениеИсходящее",
+        "ref": "00000000-0000-4000-8000-000000000730",
+        "number": "00000000045",
+        "date": "2026-11-03",
+        "will": "Оплачено = да, дата выписки, метка строки в комментарии"
+      }
+    ],
+    "skipped": [],
+    "failed": [],
+    "notes": [
+      "Предпросмотр. Покажите строки пользователю; после его согласия повторите с confirm=true и operationId."
+    ]
+  },
+  "confirm": {
+    "database": "default",
+    "operationId": "41641ddc-0938-4218-8331-b3c5cd76d994",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "summary": {
+      "create": 1,
+      "update": 1,
+      "skipped": 0,
+      "failed": 0
+    },
+    "created": [
+      {
+        "row": 1,
+        "amount": 150000,
+        "direction": "in",
+        "name": "ТОО TRADESPACE",
+        "document": "ПлатежноеПоручениеВходящее",
+        "operation": "ОплатаПокупателя",
+        "counterparty": "ТОО \"TRADESPACE\"",
+        "contract": "Договор б/н",
+        "ref": "b93c9bcd-c33c-8a62-83a9-ac0d94ec4374",
+        "notes": [
+          "Счета из образец № 00000000001 от 2026-10-23: РасшифровкаПлатежа.СчетУчетаРасчетовСКонтрагентом_Key, РасшифровкаПлатежа.СчетУчетаРасчетовПоАвансам_Key, РасшифровкаПлатежа.СтатьяДвиженияДенежныхСредств_Key."
+        ],
+        "number": "00000000001"
+      }
+    ],
+    "updated": [
+      {
+        "row": 2,
+        "amount": 50000,
+        "direction": "out",
+        "name": "ТОО Поставщик",
+        "document": "ПлатежноеПоручениеИсходящее",
+        "ref": "00000000-0000-4000-8000-000000000730",
+        "number": "00000000045",
+        "date": "2026-11-03",
+        "updated": true
+      }
+    ],
+    "skipped": [],
+    "failed": [],
+    "notes": [
+      "Документы созданы без проведения. Проведение — write.bank.post_batch."
+    ]
+  }
+}

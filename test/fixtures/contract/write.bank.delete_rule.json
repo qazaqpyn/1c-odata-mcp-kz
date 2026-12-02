@@ -1,0 +1,27 @@
+{
+  "tool": "write.bank.delete_rule",
+  "args": {
+    "id": "<из save_rule>"
+  },
+  "dryRun": {
+    "dryRun": true,
+    "database": "default",
+    "rule": {
+      "id": "3585338b-2ffa-4adb-ad0c-024eba8a4145",
+      "match": {
+        "direction": "in",
+        "bin": "240440007327"
+      },
+      "set": {
+        "settlementAccount": "1210"
+      },
+      "createdAt": "2026-12-02T18:35:18.173Z"
+    },
+    "note": "Удалить — confirm=true."
+  },
+  "confirm": {
+    "database": "default",
+    "deleted": true,
+    "id": "3585338b-2ffa-4adb-ad0c-024eba8a4145"
+  }
+}

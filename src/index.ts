@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { loadConfig, startupSummary } from "./config/env.js";
+import { allowFilter, toolAllowList } from "./config/tools-allow.js";
 import { ServerContext } from "./context.js";
 import { createServer } from "./mcp/server.js";
 import { logger } from "./logger.js";
@@ -10,7 +11,10 @@ async function main(): Promise<void> {
   // Предупреждения конфигурации (права файла баз, переопределения) — в stderr: stdout занят JSON-RPC.
   for (const w of cfg.warnings ?? []) process.stderr.write(`1c-odata-mcp: предупреждение: ${w}\n`);
   const ctx = new ServerContext(cfg);
-  const server = createServer(ctx);
+  const allow = toolAllowList(process.env);
+  const filter = allow ? allowFilter(allow) : undefined;
+  const server = createServer(ctx, { toolFilter: filter?.filter });
+  filter?.assertAllKnown();
 
   const transport = new StdioServerTransport();
   await server.connect(transport);

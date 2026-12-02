@@ -175,6 +175,35 @@ export async function preflightTool(ctx: ServerContext, name: string, args: Reco
     throw new InputError(kzDocumentReason(args.entitySet));
   if (cap.writePolicy === "kazakhstan-limited" && name === "write.entity.update_entity")
     kzUpdateEntityCheck(args);
+  const docs = writeDocumentsOf(ctx, args);
+  if (
+    docs &&
+    ((KZ_DOCUMENT_TOOLS as readonly string[]).includes(name) ||
+      (name === "write.entity.update_entity" && String(args.entitySet ?? "").startsWith("Document_")))
+  )
+    assertDocumentAllowed(docs, String(args.entitySet));
+}
+
+/** ODATA_WRITE_DOCUMENTS выбранной базы (через её behavior); не задан — без ограничения. */
+export function writeDocumentsOf(
+  ctx: ServerContext,
+  args: Record<string, unknown>,
+): readonly string[] | undefined {
+  try {
+    const conn = ctx.db(typeof args.database === "string" && args.database ? args.database : undefined);
+    return conn.behavior?.writeDocuments;
+  } catch {
+    return undefined;
+  }
+}
+
+/** Документ вне ODATA_WRITE_DOCUMENTS — отказ с перечнем разрешённых. */
+export function assertDocumentAllowed(docs: readonly string[], entitySet: string): void {
+  if (!docs.includes(entitySet))
+    throw new InputError(
+      `Документ ${entitySet} не входит в ODATA_WRITE_DOCUMENTS этого сервера. Разрешены: ${docs.join(", ")}. ` +
+        "Список задаёт тот, кто настраивал подключение 1С.",
+    );
 }
 
 /** update_entity в казахстанской базе: справочники и документы флоу; Posted и DeletionMark — только своими инструментами. */

@@ -47,6 +47,7 @@ import { registerQuickReconciliationTool } from "../tools/quick-reconciliation.j
 import { registerQuickInvoiceTool } from "../tools/quick-invoice.js";
 import { registerQuickSaleTool } from "../tools/quick-sale.js";
 import { registerTaxInvoiceFromSaleTool } from "../tools/tax-invoice-from-sale.js";
+import { registerBankStatementTools } from "../tools/bank-statement.js";
 import { META_LIST, registerGatewayTools, registerKnownWriteTool } from "../tools/gateway.js";
 import { serverVersion as readVersion } from "../version.js";
 import { readableResult } from "../tools/readable-result.js";
@@ -274,6 +275,7 @@ export function createServer(ctx: ServerContext, opts: ServerOptions = {}): McpS
   registerTaxInvoiceFromSaleTool(server, ctx);
   registerServicesReceiptTool(server, ctx);
   registerPoaKittingTools(server, ctx);
+  registerBankStatementTools(server, ctx);
   // Шлюз — последним и в обход обёртки (без префлайта базы): целевой вызов идёт через tools/call целиком.
   if (!opts.toolFilter || opts.toolFilter(META_LIST))
     registerGatewayTools(server, original, readVersion(), ctx.shared);

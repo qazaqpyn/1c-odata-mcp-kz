@@ -1,0 +1,44 @@
+{
+  "tool": "write.bank.save_rule",
+  "args": {
+    "match": {
+      "direction": "in",
+      "bin": "240440007327"
+    },
+    "set": {
+      "settlementAccount": "1210",
+      "advanceAccount": "3510"
+    }
+  },
+  "dryRun": {
+    "dryRun": true,
+    "database": "default",
+    "rule": {
+      "match": {
+        "direction": "in",
+        "bin": "240440007327"
+      },
+      "set": {
+        "settlementAccount": "1210",
+        "advanceAccount": "3510"
+      }
+    },
+    "note": "Предпросмотр. Сохранить — повторите с confirm=true."
+  },
+  "confirm": {
+    "database": "default",
+    "saved": true,
+    "rule": {
+      "match": {
+        "direction": "in",
+        "bin": "240440007327"
+      },
+      "set": {
+        "settlementAccount": "1210",
+        "advanceAccount": "3510"
+      },
+      "id": "bf413a01-a7d9-4b3a-b269-80da943b3db8",
+      "createdAt": "2026-12-02T18:35:18.031Z"
+    }
+  }
+}

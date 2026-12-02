@@ -54,6 +54,15 @@ export interface Behavior {
   /** Потолок строк для агрегаторов (они только суммируют, строки наружу не отдают). */
   analyticsMaxRows: number;
   readOnly: boolean;
+  /**
+   * ODATA_WRITE_DOCUMENTS: какие документы (Document_…) можно создавать, менять и проводить общими и банковскими
+   * инструментами записи. Не задан — все документы флоу. Сужает, но не расширяет список KZ_DOCUMENTS.
+   */
+  writeDocuments?: readonly string[] | undefined;
+  /** Папка, откуда читаются файлы банковских выписок (ODATA_BANK_INBOX). Не задана — выписки не читаются. */
+  bankInbox?: string | undefined;
+  /** Каталог правил разноски выписок (ODATA_RULES_DIR, по умолчанию ~/.1c-odata-mcp/rules). */
+  rulesDir?: string | undefined;
   /** Durable local state for idempotent confirmed document creates. */
   writeJournalDir: string;
   /** Корень для PDF печатных форм (read.document.print_invoice): ODATA_PRINT_DIR или /workspace/library/счета. */
@@ -117,7 +126,10 @@ const BehaviorSchema = z.object({
     .max(24 * 365)
     .default(DEFAULT_METADATA_TTL_HOURS),
   LOG_LEVEL: z.enum(["trace", "debug", "info", "warn", "error", "fatal"]).default("info"),
-  READ_ONLY: z.enum(["true", "false"]).default("false"),
+  READ_ONLY: z.enum(["true", "false"]).default("true"),
+  ODATA_WRITE_DOCUMENTS: z.string().optional(),
+  ODATA_BANK_INBOX: z.string().min(1).optional(),
+  ODATA_RULES_DIR: z.string().min(1).optional(),
 });
 
 const ConnSchema = z.object({
@@ -269,6 +281,16 @@ export function parseConfig(env: Env, opts: { home?: string | undefined } = {}):
   };
 }
 
+/** «Document_А, Б» → ["Document_А", "Document_Б"]; префикс Document_ можно опустить. Пусто — нет ограничения. */
+function documentList(raw: string | undefined): string[] | undefined {
+  const items = (raw ?? "")
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => (s.startsWith("Document_") ? s : `Document_${s}`));
+  return items.length ? items : undefined;
+}
+
 function behaviorOf(b: z.infer<typeof BehaviorSchema>): Behavior {
   return {
     timeoutMs: b.ODATA_TIMEOUT_MS,
@@ -277,6 +299,9 @@ function behaviorOf(b: z.infer<typeof BehaviorSchema>): Behavior {
     maxRows: b.ODATA_MAX_ROWS,
     analyticsMaxRows: b.ODATA_ANALYTICS_MAX_ROWS,
     readOnly: b.READ_ONLY === "true",
+    writeDocuments: documentList(b.ODATA_WRITE_DOCUMENTS),
+    bankInbox: b.ODATA_BANK_INBOX ? resolve(b.ODATA_BANK_INBOX) : undefined,
+    rulesDir: resolve(b.ODATA_RULES_DIR ?? join(homedir(), ".1c-odata-mcp", "rules")),
     writeOperationMarker: b.ODATA_WRITE_OPERATION_MARKER === "true",
     writeJournalDir: resolve(b.ODATA_WRITE_JOURNAL_DIR ?? join(homedir(), ".1c-odata-mcp", "write-journal")),
     printDir: resolve(b.ODATA_PRINT_DIR ?? DEFAULT_PRINT_DIR),

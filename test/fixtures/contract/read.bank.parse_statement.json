@@ -1,0 +1,52 @@
+{
+  "tool": "read.bank.parse_statement",
+  "args": {
+    "file": "nov.txt"
+  },
+  "result": {
+    "database": "default",
+    "file": "nov.txt",
+    "sha256": "63f78225166a9bd44be5e7460abab1d4c0eb751b93aedf092a3a74ffe4650e27",
+    "format": "1CClientBankExchange",
+    "encoding": "utf-8",
+    "accounts": [
+      {
+        "iik": "KZ86125KZT1004100100",
+        "from": "2026-11-01",
+        "to": "2026-11-30",
+        "opening": 100000,
+        "closing": 200000,
+        "in": 150000,
+        "out": 50000
+      }
+    ],
+    "rowCount": 2,
+    "rows": [
+      {
+        "row": 1,
+        "date": "2026-11-02",
+        "direction": "in",
+        "amount": 150000,
+        "name": "ТОО TRADESPACE",
+        "bin": "240440007327",
+        "iik": "KZ00BUYER0000000001",
+        "knp": "710",
+        "docNumber": "77",
+        "purpose": "Оплата по счету 7"
+      },
+      {
+        "row": 2,
+        "date": "2026-11-03",
+        "direction": "out",
+        "amount": 50000,
+        "name": "ТОО Поставщик",
+        "bin": "111111111111",
+        "iik": "KZ00SUPPLIER00000001",
+        "knp": "710",
+        "docNumber": "45",
+        "purpose": "Оплата за товар"
+      }
+    ],
+    "warnings": []
+  }
+}

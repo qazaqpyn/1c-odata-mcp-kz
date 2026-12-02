@@ -4,7 +4,7 @@
   "display_name": "1С:Предприятие через OData",
   "version": "0.7.41",
   "description": "MCP-сервер для 1С:Предприятие через OData: аналитика (дебиторка, остатки, продажи, деньги, ОСВ, проводки) и создание/изменение документов — на естественном языке.",
-  "long_description": "Подключает любой MCP-клиент (Claude, Cursor, VS Code и др.) к базе 1С:Предприятие через стандартный интерфейс OData. Ничего не устанавливается внутри 1С. По умолчанию только чтение — 118 инструментов: аналитика (дебиторка, остатки, продажи, движение денег, налоги, ОСВ по счёту, проводки документа, хронология для аудита), справочники и документы. Запись включается отдельно (readOnly=false) и всегда работает в режиме предпросмотра — сначала показывает, что будет создано/изменено, и пишет только после подтверждения.",
+  "long_description": "Подключает любой MCP-клиент (Claude, Cursor, VS Code и др.) к базе 1С:Предприятие через стандартный интерфейс OData. Ничего не устанавливается внутри 1С. По умолчанию только чтение — 125 инструментов: аналитика (дебиторка, остатки, продажи, движение денег, налоги, ОСВ по счёту, проводки документа, хронология для аудита), справочники и документы. Запись включается отдельно (readOnly=false) и всегда работает в режиме предпросмотра — сначала показывает, что будет создано/изменено, и пишет только после подтверждения.",
   "author": {
     "name": "evilbruce666",
     "url": "https://github.com/evilbruce666"
@@ -1389,6 +1389,41 @@
           "minAmount": {
             "description": "Минимальная сумма документа",
             "type": "number"
+          },
+          "maxAmount": {
+            "description": "Максимальная сумма документа",
+            "type": "number"
+          },
+          "purposeContains": {
+            "description": "Подстрока назначения платежа (НазначениеПлатежа) — у платёжных документов",
+            "type": "string",
+            "maxLength": 200
+          },
+          "commentContains": {
+            "description": "Подстрока комментария документа",
+            "type": "string",
+            "maxLength": 200
+          },
+          "operationKind": {
+            "description": "Вид операции (ВидОперации) точно, напр. «ОплатаПокупателя», «ПрочиеРасчетыСКонтрагентами»",
+            "type": "string",
+            "maxLength": 100
+          },
+          "fields": {
+            "description": "Доп. поля шапки в каждой строке (rows[].fields), напр. [\"Контрагент_Key\",\"НазначениеПлатежа\",\"ВидОперации\",\"Комментарий\",\"ДоговорКонтрагента_Key\"]; у Контрагент_Key — ещё counterparty (название)",
+            "maxItems": 20,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "maxLength": 100
+            }
+          },
+          "offset": {
+            "default": 0,
+            "description": "Сколько строк пропустить (постранично: nextOffset)",
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 100000
           },
           "limit": {
             "default": 50,
@@ -11660,7 +11695,7 @@
     {
       "name": "write.document.copy_document",
       "title": "Скопировать документ",
-      "description": "Создаёт новый документ по образцу существующего: читает его целиком и записывает копию со ВСЕМИ реквизитами — содержание строк, счета учёта, банковский счёт, ответственный, адрес доставки, доп. условия. Это главный способ выставить ежемесячно повторяющийся документ: инструменты create_* собирают документ из полей схемы и всё остальное теряют. Копия создаётся НЕПРОВЕДЁННОЙ, с новым номером (1С нумерует сама) и датой (по умолчанию сегодня). Правки: date — дата; fields — реквизиты шапки техническими именами (как в update_entity); lines — правки строк по номеру (напр. количество и содержание). Сумма документа пересчитывается по строкам, если не задана явно в fields. По умолчанию dry-run; запись — при confirm=true.",
+      "description": "Создаёт новый документ по образцу существующего: читает его целиком и записывает копию со ВСЕМИ реквизитами — содержание строк, счета учёта, банковский счёт, ответственный, адрес доставки, доп. условия. Это главный способ выставить ежемесячно повторяющийся документ: инструменты create_* собирают документ из полей схемы и всё остальное теряют. Копия создаётся НЕПРОВЕДЁННОЙ, с новым номером (1С нумерует сама) и датой (по умолчанию сегодня). Правки: date — дата; fields — реквизиты шапки техническими именами (как в update_entity); lines — правки строк по номеру (напр. количество и содержание). Сумма документа пересчитывается по строкам, если не задана явно в fields. changes — то же, что date + fields одним объектом (ключ Date — дата копии). У ручной операции (Document_ОперацияБух) проводки НЕ копируются — после копии запишите их write.accounting.set_operation_entries (documentRef — ref копии). По умолчанию dry-run; запись — при confirm=true.",
       "inputSchema": {
         "type": "object",
         "properties": {
@@ -11726,6 +11761,21 @@
               "required": [
                 "lineNumber",
                 "fields"
+              ]
+            }
+          },
+          "changes": {
+            "description": "Правки копии одним объектом: {\"Date\":\"ГГГГ-ММ-ДД\", техническоеИмя: значение} — Date идёт в дату, остальное — в реквизиты шапки (как fields; fields важнее)",
+            "type": "object",
+            "propertyNames": {
+              "type": "string"
+            },
+            "additionalProperties": {
+              "type": [
+                "string",
+                "number",
+                "boolean",
+                "null"
               ]
             }
           },
@@ -15444,6 +15494,590 @@
             "type": "string"
           }
         },
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "read.bank.parse_statement",
+      "title": "Разобрать банковскую выписку",
+      "description": "Читает файл выписки из папки ODATA_BANK_INBOX (формат обмена 1С с банком, 1CClientBankExchange) и сверяет остатки: начальный + поступления − списания = конечный. Файл с ошибками не принимается целиком. Возвращает счета, итоги, строки (страницами) и sha256 — его передают в разноску и запись. В 1С ничего не пишет. Дальше — read.bank.match_statement.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Имя базы 1С из list_databases. Без указания — база по умолчанию.",
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Имя файла выписки в папке ODATA_BANK_INBOX (формат обмена 1С с банком, .txt)"
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "read.bank.match_statement",
+      "title": "Разноска банковской выписки (предложение)",
+      "description": "Для каждой строки выписки — что будет в 1С и почему. Статусы: ready — готово к созданию; needs_choice — нужно решение (контрагент, договор, счета, похожий платёж, подтверждение предложенного); exists — уже есть в 1С; update_existing — есть неоплаченная платёжка, её отметим оплаченной; manual — вручную (налоги и взносы, переводы между своими счетами, неизвестный свой счёт). Решения передают в choices: counterpartyRef, contractRef, documentSet, operation, settlementAccount/advanceAccount (коды счетов), cashflowItemRef, existingRef или createNew, accept=true (принять предложенное), skip. Ничего не пишет. Покажите пользователю строки needs_choice и manual. Дальше — write.bank.create_from_statement.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Имя базы 1С из list_databases. Без указания — база по умолчанию.",
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Имя файла выписки в папке ODATA_BANK_INBOX (формат обмена 1С с банком, .txt)"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "sha256 файла из read.bank.parse_statement: файл не должен меняться между предпросмотром и записью"
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "description": "Номера строк выписки (row из read.bank.match_statement)"
+          },
+          "choices": {
+            "default": [],
+            "description": "Решения пользователя по строкам со статусом needs_choice",
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "counterpartyRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "documentSet": {
+                  "type": "string",
+                  "enum": [
+                    "Document_ПлатежноеПоручениеВходящее",
+                    "Document_ПлатежноеПоручениеИсходящее",
+                    "Document_ПлатежныйОрдерПоступлениеДенежныхСредств",
+                    "Document_ПлатежныйОрдерСписаниеДенежныхСредств"
+                  ]
+                },
+                "operation": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 100
+                },
+                "contractRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "settlementAccount": {
+                  "type": "string",
+                  "pattern": "^\\d{4}(\\.\\d+)?$"
+                },
+                "advanceAccount": {
+                  "type": "string",
+                  "pattern": "^\\d{4}(\\.\\d+)?$"
+                },
+                "cashflowItemRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "existingRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "createNew": {
+                  "type": "boolean"
+                },
+                "accept": {
+                  "description": "Подтвердить предложенное по истории / по направлению платежа",
+                  "type": "boolean"
+                },
+                "skip": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "row"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "offset": {
+            "default": 0,
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 9007199254740991
+          },
+          "limit": {
+            "default": 50,
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 200
+          }
+        },
+        "required": [
+          "file"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "write.bank.create_from_statement",
+      "title": "Создать документы по банковской выписке",
+      "description": "По выбранным строкам выписки: ready — создаёт платёжный документ (НЕ проводит), отмеченный оплаченным с датой выписки, с меткой строки в комментарии; update_existing — отмечает оплаченным уже введённый документ. Строки других статусов пропускаются с причиной. confirm=false (по умолчанию) — предпросмотр и operationId; confirm=true с тем же operationId и аргументами — запись. Повтор после сбоя с тем же operationId не создаёт дублей; повторная загрузка той же выписки находит уже созданное. Исход записи неизвестен — партия останавливается, сверка — write.operation.status. Подтверждайте только с согласия пользователя. Проведение — write.bank.post_batch.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Имя базы 1С из list_databases. Без указания — база по умолчанию.",
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Имя файла выписки в папке ODATA_BANK_INBOX (формат обмена 1С с банком, .txt)"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "sha256 файла из read.bank.parse_statement: файл не должен меняться между предпросмотром и записью"
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "description": "Номера строк выписки (row из read.bank.match_statement)"
+          },
+          "choices": {
+            "default": [],
+            "description": "Решения пользователя по строкам со статусом needs_choice",
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "row": {
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 9007199254740991
+                },
+                "counterpartyRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "documentSet": {
+                  "type": "string",
+                  "enum": [
+                    "Document_ПлатежноеПоручениеВходящее",
+                    "Document_ПлатежноеПоручениеИсходящее",
+                    "Document_ПлатежныйОрдерПоступлениеДенежныхСредств",
+                    "Document_ПлатежныйОрдерСписаниеДенежныхСредств"
+                  ]
+                },
+                "operation": {
+                  "type": "string",
+                  "minLength": 3,
+                  "maxLength": 100
+                },
+                "contractRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "settlementAccount": {
+                  "type": "string",
+                  "pattern": "^\\d{4}(\\.\\d+)?$"
+                },
+                "advanceAccount": {
+                  "type": "string",
+                  "pattern": "^\\d{4}(\\.\\d+)?$"
+                },
+                "cashflowItemRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "existingRef": {
+                  "type": "string",
+                  "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+                },
+                "createNew": {
+                  "type": "boolean"
+                },
+                "accept": {
+                  "description": "Подтвердить предложенное по истории / по направлению платежа",
+                  "type": "boolean"
+                },
+                "skip": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "row"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "confirm": {
+            "default": false,
+            "type": "boolean"
+          },
+          "operationId": {
+            "description": "operationId из предпросмотра (обязателен при confirm=true)",
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+          }
+        },
+        "required": [
+          "file",
+          "sha256",
+          "rows"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "write.bank.post_batch",
+      "title": "Провести документы по банковской выписке",
+      "description": "Проводит документы, созданные или отмеченные по выбранным строкам выписки (находит их по ссылке из строки и метке в комментарии), и сверяет: суммы строк выписки = суммы проведённых документов. Проведение меняет учёт. confirm=false — список того, что будет проведено; confirm=true — проведение. Успех — только если 1С действительно провела документ (Posted). Проводите только с согласия пользователя.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Имя базы 1С из list_databases. Без указания — база по умолчанию.",
+            "type": "string"
+          },
+          "file": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 500,
+            "description": "Имя файла выписки в папке ODATA_BANK_INBOX (формат обмена 1С с банком, .txt)"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "description": "sha256 файла из read.bank.parse_statement: файл не должен меняться между предпросмотром и записью"
+          },
+          "rows": {
+            "minItems": 1,
+            "maxItems": 200,
+            "type": "array",
+            "items": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "description": "Номера строк выписки (row из read.bank.match_statement)"
+          },
+          "confirm": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "file",
+          "sha256",
+          "rows"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "read.bank.list_rules",
+      "title": "Правила разноски выписки",
+      "description": "Правила разноски банковской выписки этой базы: условия (direction, bin, iik, purposeContains, knp) и что задают (контрагент, вид документа и операции, договор, счета расчётов, статья ДДС). Хранятся локально.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Имя базы 1С из list_databases. Без указания — база по умолчанию.",
+            "type": "string"
+          }
+        },
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": true,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "write.bank.save_rule",
+      "title": "Сохранить правило разноски выписки",
+      "description": "Сохраняет правило разноски для этой базы (локальный файл, не 1С). Пример: «комиссию Kaspi — на прочее списание»: match {direction:'out', bin:'<БИН банка>', purposeContains:'комиссия'}, set {documentSet:'Document_ПлатежныйОрдерСписаниеДенежныхСредств', operation:'ПрочееСписаниеБезналичныхДенежныхСредств'}. Условие должно сужать выбор (bin, iik, purposeContains или knp). Ссылки проверяются в 1С. Сначала предпросмотр; сохранение — confirm=true после согласия пользователя.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Имя базы 1С из list_databases. Без указания — база по умолчанию.",
+            "type": "string"
+          },
+          "match": {
+            "type": "object",
+            "properties": {
+              "direction": {
+                "type": "string",
+                "enum": [
+                  "in",
+                  "out"
+                ]
+              },
+              "bin": {
+                "type": "string",
+                "pattern": "^\\d{12}$"
+              },
+              "iik": {
+                "type": "string",
+                "minLength": 8,
+                "maxLength": 34
+              },
+              "purposeContains": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 200
+              },
+              "knp": {
+                "type": "string",
+                "pattern": "^\\d{3}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "set": {
+            "type": "object",
+            "properties": {
+              "counterpartyRef": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              },
+              "documentSet": {
+                "type": "string",
+                "enum": [
+                  "Document_ПлатежноеПоручениеВходящее",
+                  "Document_ПлатежноеПоручениеИсходящее",
+                  "Document_ПлатежныйОрдерПоступлениеДенежныхСредств",
+                  "Document_ПлатежныйОрдерСписаниеДенежныхСредств"
+                ]
+              },
+              "operation": {
+                "type": "string",
+                "minLength": 3,
+                "maxLength": 100
+              },
+              "contractRef": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              },
+              "settlementAccount": {
+                "type": "string",
+                "pattern": "^\\d{4}(\\.\\d+)?Н?$"
+              },
+              "advanceAccount": {
+                "type": "string",
+                "pattern": "^\\d{4}(\\.\\d+)?Н?$"
+              },
+              "cashflowItemRef": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              }
+            },
+            "additionalProperties": false
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500
+          },
+          "confirm": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "match",
+          "set"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "additionalProperties": {}
+      },
+      "annotations": {
+        "readOnlyHint": false,
+        "destructiveHint": false,
+        "openWorldHint": true
+      }
+    },
+    {
+      "name": "write.bank.delete_rule",
+      "title": "Удалить правило разноски выписки",
+      "description": "Удаляет правило разноски по id (read.bank.list_rules). confirm=true — удалить.",
+      "inputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "description": "Имя базы 1С из list_databases. Без указания — база по умолчанию.",
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "minLength": 1
+          },
+          "confirm": {
+            "default": false,
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "$schema": "http://json-schema.org/draft-07/schema#"
+      },
+      "outputSchema": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "database"
+        ],
         "$schema": "http://json-schema.org/draft-07/schema#",
         "additionalProperties": {}
       },
